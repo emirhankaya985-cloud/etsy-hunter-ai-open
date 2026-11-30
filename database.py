@@ -269,8 +269,9 @@ def init_db():
         },
         "etsy_order_event_receipts": {
             "receipt_attempts": "INTEGER NOT NULL DEFAULT 0",
-            "receipt_next_attempt_at": "DATETIME",
-            "receipt_lease_until": "DATETIME",
+            # TIMESTAMP is accepted by both SQLite and PostgreSQL.
+            "receipt_next_attempt_at": "TIMESTAMP",
+            "receipt_lease_until": "TIMESTAMP",
             "receipt_last_error": "VARCHAR(40)",
         },
     }

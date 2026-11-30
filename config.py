@@ -11,6 +11,12 @@ class Config:
     
     # Database
     DATABASE_URL: str = os.getenv("DATABASE_URL") or f"sqlite:///{BASE_DIR / 'etsy_hunter.db'}"
+    # Render provides PostgreSQL URLs using postgres:// or postgresql://.
+    # psycopg2 is installed in production, so normalize to its SQLAlchemy driver.
+    if DATABASE_URL.startswith("postgres://"):
+        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+    elif DATABASE_URL.startswith("postgresql://"):
+        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
     
     # Printify
     PRINTIFY_API_TOKEN: str = os.getenv("PRINTIFY_API_TOKEN", "")
