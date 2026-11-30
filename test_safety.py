@@ -33,7 +33,8 @@ class SafeStartTests(unittest.TestCase):
         self.tempdir.cleanup()
 
     def test_scan_without_source_creates_no_trend_or_candidate_and_reports_block(self):
-        result = discover_us_trends(self.session)
+        with patch("services.us_trend_hunter.config.GOOGLE_TRENDS_ENABLED", False):
+            result = discover_us_trends(self.session)
         self.assertEqual(result["status"], "waiting_for_source")
         self.assertEqual(result["scanned_count"], 0)
         self.assertEqual(result["created_count"], 0)

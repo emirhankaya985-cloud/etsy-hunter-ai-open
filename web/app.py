@@ -5,7 +5,11 @@ import uuid
 from datetime import datetime
 from flask import Flask, Response, render_template, jsonify, request, session
 from config import config
-from database import SessionLocal, init_db, ProductCandidate, TrendMetric, AutomationLog, ChatMessage, AIRequestLog
+from database import (
+    SessionLocal, init_db, ProductCandidate, AutomationLog,
+    ChatMessage, AIRequestLog, GoogleTrendScan,
+)
+from services.google_trends import get_scored_trends
 from services.us_trend_hunter import discover_us_trends
 from services.printify_service import printify_client
 from services.ai_chat_service import AIChatError, ai_chat_status, ask_ai
@@ -89,7 +93,13 @@ def api_stats():
             ProductCandidate.evidence_status == "verified",
         ).count()
         rejected_count = db.query(ProductCandidate).filter(ProductCandidate.status == "rejected").count()
-        trend_count = db.query(TrendMetric).filter(TrendMetric.verified.is_(True)).count()
+        latest_scan = (
+            db.query(GoogleTrendScan)
+            .filter(GoogleTrendScan.region == config.GOOGLE_TRENDS_REGION, GoogleTrendScan.status == "success")
+            .order_by(GoogleTrendScan.fetched_at.desc())
+            .first()
+        )
+        trend_count = latest_scan.item_count if latest_scan else 0
         
         # Calculate total potential profit of approved products
         approved_products = db.query(ProductCandidate).filter(ProductCandidate.status == "approved").all()
@@ -105,7 +115,7 @@ def api_stats():
             "total_potential_profit_usd": round(total_potential_profit, 2),
             "target_market": "US (Domestic)",
             "currency": "USD",
-            "trend_source_configured": False,
+            "trend_source_configured": config.GOOGLE_TRENDS_ENABLED,
             "trend_scan_enabled": config.ENABLE_TREND_SCAN,
         })
     finally:
@@ -166,8 +176,8 @@ def reject_candidate(candidate_id):
 def api_trends():
     db = SessionLocal()
     try:
-        trends = db.query(TrendMetric).filter(TrendMetric.verified.is_(True)).order_by(TrendMetric.opportunity_score.desc()).all()
-        return jsonify([t.to_dict() for t in trends])
+        trends = get_scored_trends(db, config.GOOGLE_TRENDS_REGION)
+        return jsonify(trends)
     finally:
         db.close()
 

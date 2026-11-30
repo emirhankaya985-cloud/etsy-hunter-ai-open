@@ -245,6 +245,36 @@ class EtsyFulfillmentDryRun(Base):
     payload_sha256 = Column(String(64), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
+
+class GoogleTrendScan(Base):
+    """One successful or failed read of Google's public Trending Now RSS feed."""
+
+    __tablename__ = "google_trend_scans"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    region = Column(String(8), nullable=False, index=True)
+    source_url = Column(String(500), nullable=False)
+    status = Column(String(30), nullable=False)
+    item_count = Column(Integer, nullable=False, default=0)
+    error_code = Column(String(40), nullable=True)
+    fetched_at = Column(DateTime, nullable=False, default=datetime.utcnow, index=True)
+
+
+class GoogleTrendObservation(Base):
+    """A query and approximate traffic band observed in one Trends feed snapshot."""
+
+    __tablename__ = "google_trend_observations"
+    __table_args__ = (
+        UniqueConstraint("scan_id", "query", name="uq_google_trend_scan_query"),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    scan_id = Column(Integer, ForeignKey("google_trend_scans.id"), nullable=False, index=True)
+    query = Column(String(255), nullable=False, index=True)
+    traffic_label = Column(String(40), nullable=False)
+    traffic_floor = Column(Integer, nullable=False)
+    published_at = Column(DateTime, nullable=True)
+
 # Database engine & session setup
 engine = create_engine(
     config.DATABASE_URL,

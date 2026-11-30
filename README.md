@@ -5,7 +5,8 @@ Bu depo, ABD alıcı pazarına yönelik POD araştırma ve taslak hazırlama uyg
 ## Mevcut durum
 
 - Uygulama yerelde çalıştırılabilir; `python run.py` varsayılan olarak `127.0.0.1:5050` adresine bağlanır.
-- Doğrulanmış Etsy verisi kaynağı tanımlı olmadığı için trend taraması ve aday üretimi kapalıdır.
+- Google Trends'in herkese açık Trending Now RSS akışı seçilen ülke için düzenli olarak alınabilir. Akıştaki yaklaşık trafik bantları Google arama ilgisini gösterir; Etsy arama hacmi, rekabet veya satış talebi değildir.
+- Trend algoritması ilgi bandını, son sekiz başarılı taramadaki değişimi ve kalıcılığı puanlar; ticari kelime eşleşmesini ayrı gösterir. Az geçmiş veride güven seviyesi düşüktür. Otomatik ürün adayı, Etsy ilanı veya Printful siparişi oluşturmaz.
 - Eski veritabanı satırları silinmez. Kaynağı olmayan trendler doğrulanmamış sayılır; yeni kod bunları doğrulanmış trend olarak göstermez.
 - Kaynak ve maliyet kanıtı doğrulanmayan ürün adaylarının onayı engellenir.
 - AI sohbet arayüzü ve OpenAI Responses/Gemini Interactions istemcileri eklendi; anahtar ve açma ayarı olmadığı için kapalıdır.
@@ -44,9 +45,19 @@ Sohbet OpenAI Responses API veya Gemini Interactions API kullanır. Açmak için
 
 Sohbet geçmişi uygulama veritabanında saklanır ve sağlayıcıya son mesajlarla birlikte gönderilir. Sohbet, güncel Etsy arama hacmi veya rekabet verisi yerine geçmez.
 
-## GitHub Actions
+## Google Trends otomatik taraması
 
-`.github/workflows/trend-worker.yml` üç saatte bir tetiklenir; ancak gerçek iş `ENABLE_TREND_WORKER=true` ve `TREND_SOURCE_READY=true` Actions değişkenleri verilene kadar atlanır. Şu anda doğrulanmış trend kaynağı olmadığı için bu değişkenleri açmayın. Açıldığında ayrıca `DATABASE_URL` secret gerekir. `run_scan.py` kaynak yoksa başarısız/engelli sonucu döndürür; trend veya ürün uydurmaz.
+Google'ın Trending Now sayfasının RSS dışa aktarım akışı 3 saatte bir çekilir. Resmî Google Trends API ayrı bir alpha programa başvuru gerektirir; bu sistem alpha API yerine Google'ın RSS akışını kullanır. Akış yalnızca o sırada yükselen sorguları ve yaklaşık trafik bandını verir. Zaman içindeki momentum ve kalıcılık puanı, bu uygulamanın kendi başarılı tarama geçmişinden hesaplanır.
+
+Puan bileşenleri ve sınırları [Google Trends algoritması belgesinde](docs/GOOGLE_TRENDS_ALGORITHM.md) açıklanmıştır.
+
+Otomasyonu etkinleştirmek için GitHub depo ayarlarında:
+
+1. `DATABASE_URL` adıyla GitHub Actions secret ekle. Neon'daki mevcut `etsy-hunter-ai` projesinin `main` dalında `neondb` için bağlantı URL'sini kullan; URL'yi sohbete veya depoya koyma.
+2. `GOOGLE_TRENDS_SCHEDULE_ENABLED=true` depo Actions variable'ını ekle.
+3. İsteğe bağlı olarak `workflow_dispatch` ile ilk taramayı elle başlat. `Google Trends snapshot` workflow'u 3 saatte bir sonraki taramaları yürütür.
+
+İlk taramalarda geçmiş kısa olduğundan güven seviyesi düşük olur. Trend puanı Etsy pazar talebi değildir; mağaza verisiyle ayrıca doğrula. Kaynak kapalıysa veya erişilemiyorsa sistem tahmini veri üretmez.
 
 ## ABD pazarı ve satıcı ücretleri
 

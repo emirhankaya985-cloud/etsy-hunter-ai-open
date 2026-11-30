@@ -1,39 +1,39 @@
-"""Fail-closed trend scan until a verifiable source is configured.
-
-The previous implementation used hard-coded search counts and random variation,
-then represented those values as live Etsy research. Do not create market data or
-product candidates from estimates that have no evidence attached to them.
-"""
+"""US Google Trends collection boundary; disabled unless explicitly configured."""
 
 from sqlalchemy.orm import Session
 
+from config import config
 from database import AutomationLog
+from services.google_trends import collect_and_score
 
 
 SOURCE_REQUIRED_MESSAGE = (
-    "Tarama yapılmadı: doğrulanabilir Etsy Marketplace Insights verisi veya "
-    "yetkili bir veri kaynağı yapılandırılmamış. Sahte arama/rekabet sayısı "
-    "ve ürün adayı oluşturulmadı."
+    "Tarama yapılmadı: Google Trends RSS kaynağı etkinleştirilmemiş. "
+    "Veri veya ürün adayı oluşturulmadı."
 )
 
 
 def discover_us_trends(db: Session, max_candidates_per_run: int = 3) -> dict:
-    """Record a blocked scan honestly; never synthesize trend metrics."""
-    del max_candidates_per_run  # No candidates without verified evidence.
+    """Collect an official Google Trends RSS snapshot and score its trend signals.
 
-    log = AutomationLog(
-        run_type="us_trend_scan",
-        status="waiting_for_source",
-        items_scanned=0,
-        items_created=0,
-        message=SOURCE_REQUIRED_MESSAGE,
-    )
-    db.add(log)
-    db.commit()
-
-    return {
-        "status": "waiting_for_source",
-        "scanned_count": 0,
-        "created_count": 0,
-        "message": SOURCE_REQUIRED_MESSAGE,
-    }
+    Google search interest is not Etsy demand. This scan stores snapshots and
+    never invents Etsy metrics or creates, approves, or publishes products.
+    """
+    del max_candidates_per_run
+    if not config.GOOGLE_TRENDS_ENABLED:
+        log = AutomationLog(
+            run_type="google_trends_scan",
+            status="waiting_for_source",
+            items_scanned=0,
+            items_created=0,
+            message=SOURCE_REQUIRED_MESSAGE,
+        )
+        db.add(log)
+        db.commit()
+        return {
+            "status": "waiting_for_source",
+            "scanned_count": 0,
+            "created_count": 0,
+            "message": SOURCE_REQUIRED_MESSAGE,
+        }
+    return collect_and_score(db, config.GOOGLE_TRENDS_REGION)

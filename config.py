@@ -59,6 +59,8 @@ class Config:
     SCAN_INTERVAL_HOURS: int = int(os.getenv("SCAN_INTERVAL_HOURS", "3"))
     PORT: int = int(os.getenv("PORT", "5050"))
     ENABLE_TREND_SCAN: bool = os.getenv("ENABLE_TREND_SCAN", "false").lower() == "true"
+    GOOGLE_TRENDS_ENABLED: bool = os.getenv("GOOGLE_TRENDS_ENABLED", "false").lower() == "true"
+    GOOGLE_TRENDS_REGION: str = os.getenv("GOOGLE_TRENDS_REGION", "US").strip().upper()
 
     # US Domestic Etsy & Printify Constants
     ETSY_TRANSACTION_FEE_PCT: float = 0.065   # 6.5% Etsy transaction fee

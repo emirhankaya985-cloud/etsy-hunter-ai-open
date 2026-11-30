@@ -1,0 +1,33 @@
+name: Google Trends snapshot
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: google-trends-snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    # Enable only after DATABASE_URL is added as a GitHub Actions secret.
+    if: ${{ vars.GOOGLE_TRENDS_SCHEDULE_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GOOGLE_TRENDS_ENABLED: "true"
+      ENABLE_TREND_SCAN: "true"
+      GOOGLE_TRENDS_REGION: US
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: python -m pip install -r requirements.txt
+      - run: python run_scan.py
